@@ -1,0 +1,206 @@
+services:
+  kafka:
+    image: apache/kafka:3.9.0
+    restart: unless-stopped
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 0
+      KAFKA_PROCESS_ROLES: controller,broker
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,CONTROLLER://kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 0@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  kafka-init:
+    image: apache/kafka:3.9.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "/scripts/init-topics.sh"]
+    volumes:
+      - ./infra/kafka/init-topics.sh:/scripts/init-topics.sh:ro
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      KAFKA_SCORE_TOPIC: game.score.events
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  flink-jobmanager:
+    image: apache/flink:1.20.0-java17
+    ports:
+      - "8081:8081"
+      - "9249:9249"
+    command: jobmanager
+    environment:
+      JOB_MANAGER_RPC_ADDRESS: flink-jobmanager
+      KAFKA_BOOTSTRAP: kafka:9092
+      KAFKA_SCORE_TOPIC: game.score.events
+      REDIS_URI: redis://redis:6379
+      REDIS_CLUSTER_ENABLED: "false"
+      KAFKA_OFFSET_MODE: earliest
+      # Flink 1.20 uses FLINK_PROPERTIES to configure settings natively
+      FLINK_PROPERTIES: |
+        metrics.reporters: prom
+        metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+        metrics.reporter.prom.port: 9249
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/overview"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  flink-taskmanager:
+    image: apache/flink:1.20.0-java17
+    depends_on:
+      flink-jobmanager:
+        condition: service_healthy
+    command: taskmanager
+    ports:
+      - "9250:9250" # Map a separate port so it doesn't conflict with JobManager on localhost
+    environment:
+      JOB_MANAGER_RPC_ADDRESS: flink-jobmanager
+      TASK_MANAGER_NUMBER_OF_TASK_SLOTS: 4
+      KAFKA_BOOTSTRAP: kafka:9092
+      KAFKA_SCORE_TOPIC: game.score.events
+      REDIS_URI: redis://redis:6379
+      REDIS_CLUSTER_ENABLED: "false"
+      KAFKA_OFFSET_MODE: earliest
+      # Activates Prometheus on the TaskManager using port 9250
+      FLINK_PROPERTIES: |
+        metrics.reporters: prom
+        metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+        metrics.reporter.prom.port: 9250
+    scale: 1
+
+  flink-submit:
+    image: apache/flink:1.20.0-java17
+    depends_on:
+      flink-jobmanager:
+        condition: service_healthy
+      flink-taskmanager:
+        condition: service_started
+      kafka-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./flink-processor/build/libs/flink-processor.jar:/opt/flink/usrlib/flink-processor.jar:ro
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      KAFKA_SCORE_TOPIC: game.score.events
+      REDIS_URI: redis://redis:6379
+      REDIS_CLUSTER_ENABLED: "false"
+      KAFKA_OFFSET_MODE: earliest
+    command: >
+      /bin/bash -c "
+      flink run -m flink-jobmanager:8081 -d -c com.vibeboard.flink.HighScoreLeaderboardJob
+      /opt/flink/usrlib/flink-processor.jar
+      "
+
+  ingest-api:
+    build:
+      context: .
+      dockerfile: ingest-api/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_SCORE_TOPIC: game.score.events
+
+  read-api:
+    build:
+      context: .
+      dockerfile: read-api/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      REDIS_URI: redis://redis:6379
+      REDIS_CLUSTER_ENABLED: "false"
+
+  prometheus:
+    profiles: [monitoring, full]
+    image: prom/prometheus:v2.55.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    profiles: [monitoring, full]
+    image: grafana/grafana:11.4.0
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    volumes:
+      - ./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+
+  kafka-exporter:
+    profiles: [monitoring, full]
+    image: danielqsj/kafka-exporter:v1.9.0
+    ports:
+      - "9308:9308"
+    environment:
+      KAFKA_SERVER: kafka:9092
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  redis-exporter:
+    profiles: [monitoring, full]
+    image: oliver006/redis_exporter
+    ports:
+      - "9121:9121"
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  frontend:
+    profiles: [full]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_INGEST_GRAPHQL_URL: http://localhost:8080/graphql
+        VITE_READ_GRAPHQL_URL: http://localhost:8082/graphql
+    ports:
+      - "3001:80"
+
+networks:
+  default:
+    name: vibeboard-net

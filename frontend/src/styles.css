@@ -1,0 +1,111 @@
+:root {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #e8e6e3;
+  background: #12141a;
+}
+
+body { margin:0; }
+
+.layout{
+  max-width:960px;margin:0 auto;padding:2rem 1.25rem 4rem;
+}
+
+/* Header */
+header h1 {
+  margin:.15rem .25rem .5rem;
+  font-size:3rem;
+  background:linear-gradient(90deg,#004d00,#ffa500);
+  -webkit-background-clip:text;
+  color:transparent;
+}
+h1,h2,h3,h4,h5,h6{ text-align:center; }
+h2 {
+  margin-top: 0;
+}
+
+header p {
+  margin:.25rem 0 .75rem;
+  color:#9aa3b2;
+  text-align:center;
+}
+
+.card{
+  background:#1c2030;border:1px solid #2a3148;border-radius:12px;padding:1.25rem;margin-top:1.25rem;
+}
+
+/* Row centering */
+.row{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:.75rem;
+}
+
+.row select,
+.row input,
+.form-grid input,
+.form-grid button,
+.form-grid select{
+  font:inherit;
+  padding:.5rem .65rem;
+  border-radius:8px;
+  border:1px solid #3a4568;
+  background:#0f1118;color:inherit;
+}
+
+/* Form grid */
+.form-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:.75rem;
+  align-items:end;
+}
+.input-group{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+}
+.input-group label{
+  width:100%;
+  font-size:.9rem;
+  margin-bottom:.2rem;
+  padding-left:.8rem; /* updated padding */
+}
+
+button{
+  cursor:pointer;
+  background:#3d5afe;border-color:#3d5afe;font-weight:600;
+}
+
+/* Submit button specific */
+.submit-button {
+  appearance:none;
+  -webkit-appearance:none;
+  background:#ffffff52 !important;
+  color:#12141a;
+  border:none;
+  padding:.6rem 1.2rem;
+  border-radius:4px;
+  font-weight:bold;
+  cursor:pointer;
+  box-shadow:0 2x 4px rgba(0,0,0,.3);
+  transition:background .15s ease;
+}
+.submit-button:hover{
+  background:#e0e0e0 !important;
+  color:#12141a;
+}
+
+/* Make button occupy full row and center horizontally */
+.form-grid button{
+  grid-column:1 / -1;          /* span all columns */
+  justify-self:center;         /* center within the cell */
+}
+
+table{ width:100%;border-collapse:collapse;margin-top:.75rem;}
+th,td{ text-align:left;padding:.5rem .4rem;border-bottom:1px solid #2a3148;}
+
+.meta{
+  color:#9aa3b2;margin:0;text-align:center;
+}
+.err{ color:#f87171; }

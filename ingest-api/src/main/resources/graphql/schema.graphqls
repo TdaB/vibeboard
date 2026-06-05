@@ -1,0 +1,19 @@
+type SubmitScorePayload {
+  success: Boolean!
+  scoreId: ID!
+}
+
+input SubmitScoreInput {
+  gameId: String!
+  userId: String!
+  score: Int!
+  displayName: String
+}
+
+type Mutation {
+  submitScore(input: SubmitScoreInput!): SubmitScorePayload!
+}
+
+type Query {
+  _empty: String
+}

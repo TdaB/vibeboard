@@ -1,0 +1,40 @@
+[versions]
+java = "17"
+spring-boot = "3.4.1"
+spring-dependency-management = "1.1.7"
+flink = "1.20.0"
+kafka-clients = "3.8.1"
+lettuce = "6.4.2.RELEASE"
+jackson = "2.18.2"
+junit = "5.11.4"
+testcontainers = "1.20.4"
+testcontainers-redis-module = "2.2.4" 
+shadow = "8.1.1"
+micrometer-prometheus = "1.14.2"
+
+[libraries]
+spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }
+spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-boot-starter-cache = { module = "org.springframework.boot:spring-boot-starter-cache" }
+spring-boot-starter-graphql = { module = "org.springframework.boot:spring-boot-starter-graphql" }
+spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
+spring-kafka = { module = "org.springframework.kafka:spring-kafka" }
+micrometer-prometheus = { module = "io.micrometer:micrometer-registry-prometheus" }
+lettuce-core = { module = "io.lettuce:lettuce-core" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
+jackson-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310", version.ref = "jackson" }
+kafka-clients = { module = "org.apache.kafka:kafka-clients" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-kafka-test = { module = "org.springframework.kafka:spring-kafka-test" }
+testcontainers-junit = { module = "org.testcontainers:junit-jupiter", version.ref = "testcontainers" }
+testcontainers-kafka = { module = "org.testcontainers:kafka", version.ref = "testcontainers" }
+testcontainers-redis = { module = "com.redis:testcontainers-redis", version.ref = "testcontainers-redis-module" }
+flink-test-utils = { module = "org.apache.flink:flink-test-utils" }
+awaitility = { module = "org.awaitility:awaitility" }
+caffeine = { module = "com.github.ben-manes.caffeine:caffeine" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-dependency-management" }
+shadow = { id = "com.github.johnrengelman.shadow", version.ref = "shadow" }

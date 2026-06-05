@@ -1,0 +1,25 @@
+type Query {
+  leaderboard(gameId: ID!, limit: Int = 50, offset: Int = 0): Leaderboard!
+  playerRank(gameId: ID!, userId: ID!): PlayerRank
+}
+
+type Leaderboard {
+  gameId: ID!
+  entries: [LeaderboardEntry!]!
+  totalPlayers: Int!
+}
+
+type LeaderboardEntry {
+  rank: Int!
+  userId: ID!
+  score: Int!
+  displayName: String
+}
+
+type PlayerRank {
+  gameId: ID!
+  userId: ID!
+  rank: Int!
+  score: Int!
+  displayName: String
+}

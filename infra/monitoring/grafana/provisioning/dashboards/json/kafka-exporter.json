@@ -1,0 +1,45 @@
+{
+  "id": null,
+  "uid": "kafka-exporter",
+  "title": "Kafka Exporter",
+  "tags": ["kafka"],
+  "timezone": "browser",
+  "schemaVersion": 27,
+  "version": 2,
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Message Production Rate (offsets/min)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [
+        {
+          "expr": "sum(rate(kafka_topic_partition_current_offset[1m])) * 60",
+          "legendFormat": "{{topic}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Total Partitions per Topic",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [
+        {
+          "expr": "sum(kafka_topic_partitions) by (topic)",
+          "legendFormat": "{{topic}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Kafka Partition Lag",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "targets": [
+        {
+          "expr": "kafka_consumergroup_lag",
+          "legendFormat": "{{consumergroup}} / {{topic}}"
+        }
+      ]
+    }
+  ],
+  "time": {"from": "now-6h", "to": "now"}
+}
